@@ -1,0 +1,19 @@
+[Unit]
+Description=MeshAlertHub - opcjonalny import SMS przez ModemManager
+After=ModemManager.service
+Requires=ModemManager.service
+[Service]
+Type=oneshot
+User=root
+Group=alertbot
+EnvironmentFile=/etc/mesh-alert-hub.env
+EnvironmentFile=/etc/mesh-alert-hub-sms.env
+ExecStart=/opt/mesh-alert-hub/.venv/bin/python -u /opt/mesh-alert-hub/sms_bridge.py
+StateDirectory=mesh-alert-hub-sms
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+TimeoutStartSec=180

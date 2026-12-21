@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshAlertHub — panel</title><link rel="stylesheet" href="/assets/panel.css?v=3.0.0">
+<script src="/assets/clock.js?v=3.0.0" defer></script><script src="/assets/panel.js?v=3.0.0" defer></script><script src="/assets/prefs.js?v=3.0.0" defer></script><script src="/assets/security.js?v=3.0.0" defer></script><script src="/assets/contacts.js?v=3.0.0" defer></script>
+</head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true">⌁</div><div><h1>MeshAlertHub</h1><p>MeshCore · panel urządzenia</p><p id="region-profile" class="small">—</p></div></div><div class="clock-box" aria-label="Czas polski"><time data-clock-time>--:--:--</time><span data-clock-date>—</span><small>Europe/Warsaw</small></div><div class="header-tools"><div id="state" class="pill">Łączenie…</div><a class="subtle-button public-link" href="/status">Widok ogólny</a><button id="logout" class="subtle-button" type="button">Wyloguj</button></div></header>
+<nav class="page-nav" aria-label="Menu panelu"><a href="/admin" data-page="/admin">Pulpit</a><a href="/radio" data-page="/radio" data-title="Radio i połączenie">Radio / USB / BLE / TCP</a><a href="/kanaly" data-page="/kanaly">Kanały</a><a href="/wiadomosci" data-page="/wiadomosci">Wiadomości <span id="unread-badge" class="unread-badge" hidden></span></a><a href="/historia" data-page="/historia">Historia czatów</a><a href="/odtwarzacz" data-page="/odtwarzacz">Radio online</a><a href="/kontakty" data-page="/kontakty">Kontakty</a><a href="/mapa" data-page="/mapa">Mapa RPT</a><a href="/telemetria" data-page="/telemetria">Telemetria RPT</a><a href="/komendy" data-page="/komendy">Komendy</a><a href="/alerty" data-page="/alerty">Źródła alertów</a><a href="/logi" data-page="/logi">Logi</a><a href="/ustawienia" data-page="/ustawienia">Ustawienia</a></nav>
+<main>
+<section class="player-bar" id="player-bar" hidden><div class="player-title"><strong>Radio online</strong><span id="player-state" class="small" role="status">—</span></div><select id="player-station" aria-label="Stacja radiowa"></select><audio id="player-audio" controls preload="none"></audio><button id="player-start" class="subtle-button" type="button">Odtwórz</button></section><div class="intro"><div><h2 id="page-title">Pulpit</h2><p id="subtitle">Oczekiwanie na dane z bota</p></div><div class="small" id="stamp">—</div></div>
+<div class="page" data-view="/admin" hidden>
+<div class="cards">
+<section class="metric"><label>Praca radia</label><strong id="uptime">—</strong><small id="bot-uptime">Bot: —</small></section>
+<section class="metric"><label>Temperatura czujnika</label><strong id="temp">—</strong><small id="temp-note">Odczyt lokalny</small></section>
+<section class="metric"><label>Napięcie</label><strong id="battery">—</strong><small>Raport urządzenia</small></section>
+<section class="metric"><label>Kolejka komend</label><strong id="queue">—</strong><progress id="queue-bar" max="1" value="0"></progress></section>
+</div>
+<section class="card"><div class="heading"><h3>Kanały i ruch bota</h3><span class="small">Od startu procesu</span></div><div class="table-wrap"><table><thead><tr><th>Kanał</th><th>Slot</th><th>RX</th><th>TX fragmenty</th><th>Komendy</th></tr></thead><tbody id="channels"></tbody></table></div><p class="small" id="intervals"></p></section>
+</div>
+<div class="page" data-view="/radio" hidden>
+<div class="wide-grid">
+<section class="card"><div class="heading"><h3>Urządzenie i radio</h3><span class="tag" id="model">—</span></div><dl id="radio-details"></dl></section>
+<section class="card"><div class="heading"><h3>Aktywność LoRa</h3><span class="small">Statystyki firmware</span></div>
+<div class="radio-metrics"><div><label>RSSI</label><strong id="rssi">—</strong></div><div><label>SNR</label><strong id="snr">—</strong></div><div><label>Tło szumowe</label><strong id="noise">—</strong></div></div>
+<dl id="radio-stats"></dl><h4>Ostatnie odczyty RSSI</h4><div id="chart-empty" class="small">Brak próbek</div><canvas id="chart" width="600" height="140" aria-label="Wykres RSSI ostatnich próbek"></canvas></section>
+</div>
+<section class="card"><div class="heading"><h3>Połączenie Companion USB / Bluetooth / TCP</h3><span class="tag" id="transport-type">—</span></div>
+<dl id="connection-details"></dl><div class="heading connection-buttons"><button id="usb-scan" class="subtle-button" type="button">Odśwież porty USB</button><button id="usb-reconnect" type="button">Połącz ponownie</button></div><p id="usb-result" role="status" class="small"></p>
+<div class="table-wrap"><table><thead><tr><th>Port USB</th><th>Urządzenie</th><th>Klasyfikacja</th><th>Ścieżka by-id</th></tr></thead><tbody id="usb-ports"></tbody></table></div><p class="small">Tryb USB/BLE ustawiany w konfiguracji serwera. Lista USB to metadane systemu, nie próba połączenia. PIN BLE nigdy nie jest pokazywany.</p></section>
+<section class="card settings"><div class="heading"><h3>Konfiguracja radia</h3><span id="job" role="status" class="small">Brak zmian</span></div>
+<p class="warning">Zmiana parametrów może odłączyć radio od lokalnej sieci. Ustawienia muszą odpowiadać pozostałym węzłom; potwierdź zgodność z lokalnymi zasadami radiowymi.</p>
+<div class="settings-grid"><form id="name-form"><h4>Nazwa urządzenia</h4><label for="name">Nazwa</label><input id="name" maxlength="31" required><button>Zmień nazwę</button></form>
+<form id="power-form"><h4>Moc nadajnika</h4><label for="power">TX (dBm)</label><input id="power" type="number" min="0" max="22" step="1" required><button>Zmień moc</button></form>
+<form id="radio-form"><h4>Parametry LoRa</h4><div class="fields"><div><label for="freq">MHz</label><input id="freq" type="number" min="869.4" max="869.65" step="0.001" required></div><div><label for="bw">BW (kHz)</label><select id="bw"><option>62.5</option><option>125</option><option>250</option></select></div><div><label for="sf">SF</label><input id="sf" type="number" min="7" max="12" required></div><div><label for="cr">CR</label><input id="cr" type="number" min="5" max="8" required></div></div><button>Zmień parametry LoRa</button></form>
+<form id="path-hash-form"><h4>Ścieżka MeshCore (Path Hash Size)</h4>
+<p class="small" id="path-hash-state" role="status">Oczekiwanie na odczyt DEVICE_INFO.</p>
+<label for="path-hash-size">Bajty identyfikatora na jeden przeskok</label>
+<select id="path-hash-size" required disabled><option value="">Brak potwierdzonego odczytu</option><option value="1">1 B (8 bitów)</option><option value="2">2 B (16 bitów)</option><option value="3">3 B (24 bity)</option></select>
+<p class="small">2 i 3 B ograniczają liczbę możliwych przeskoków. Starsze repeatery mogą nie przekazać pakietów wielobajtowych. Zmieniasz tylko lokalne radio.</p>
+<button id="path-hash-submit" type="submit" disabled>Zapisz wielkość ścieżki</button></form></div>
+<p id="result" role="status" class="small"></p></section>
+</div>
+<div class="page" data-view="/kanaly" hidden>
+<section class="card" id="channel-management"><div class="heading"><h3>Zarządzanie kanałami</h3><button type="button" class="subtle-button" id="scan-slots">Odczytaj sloty radia</button></div>
+<p id="public-status" class="small">Public: oczekiwanie na radio · tylko odbiór</p><p class="small">Kanały aktywne w bocie. Wyłączenie zatrzymuje nadawanie na kanale, ale nie usuwa klucza z urządzenia.</p>
+<div class="table-wrap"><table><thead><tr><th>Slot</th><th>Nazwa</th><th>Tryb</th><th>Komendy</th><th></th></tr></thead><tbody id="active-routes"></tbody></table></div>
+<h4>Sloty radia</h4><div class="table-wrap"><table><thead><tr><th>Slot</th><th>Kanał na urządzeniu</th><th></th></tr></thead><tbody id="radio-slots"></tbody></table></div>
+<form id="add-channel" class="channel-editor">
+<div class="heading"><h4 id="channel-form-title">Nowy kanał</h4><button id="channel-cancel" class="subtle-button" type="button" hidden>Nowy kanał / anuluj edycję</button></div>
+<div class="channel-form"><div><label for="channel-index">Slot</label><input id="channel-index" type="number" min="0" max="39" required></div><div><label for="channel-name">Nazwa kanału</label><input id="channel-name" placeholder="#nazwa" maxlength="31" required></div><div><label for="channel-policy">Automatyczne alerty</label><select id="channel-policy"><option value="manual">Wyłączone</option><option value="all">Alerty regionalne</option><option value="local">Wybrany obszar lokalny</option><option value="test">Wyłączone (tryb testowy)</option></select></div></div>
+<fieldset class="command-picker"><legend>Komendy dostępne na tym kanale</legend>
+<p class="small">Zaznacz dowolne komendy, niezależnie od trybu alertów. Brak zaznaczenia = brak odpowiedzi automatycznych.</p>
+<div class="command-tools"><button id="command-all" type="button" class="subtle-button">Zaznacz wszystkie</button><button id="command-none" type="button" class="subtle-button">Odznacz wszystkie</button><div><label for="command-copy">Kopiuj komendy z kanału</label><select id="command-copy"><option value="">Wybierz kanał</option></select></div><button id="command-copy-apply" type="button" class="subtle-button">Kopiuj</button></div>
+<div id="channel-command-list" class="command-options"></div><p id="channel-command-count" class="small"></p></fieldset>
+<button id="channel-submit" type="submit" disabled>Dodaj kanał</button></form>
+<p class="small">Wolny slot: utwórz hashtag małymi literami. Istniejący kanał: wpisz dokładną nazwę. Zajęte sloty nie są nadpisywane. Edycja zmienia ustawienia bota, nie nazwę ani klucz radiowy.</p><div id="channel-operation" class="operation" hidden><div class="heading"><strong id="channel-stage">Operacja kanału</strong><span id="channel-percent" class="small"></span></div><progress id="channel-progress" max="100" value="0" aria-label="Postęp operacji kanału"></progress><p id="channel-result" role="status" aria-live="polite"></p></div></section>
+</div>
+<div class="page" data-view="/wiadomosci" hidden>
+<div id="inbox-host"><section id="chat-panel" class="card message-inbox"><div class="heading"><h3 id="chat-heading">Wiadomości</h3><span class="tag" id="history-status">Łączenie…</span></div>
+<div class="history-filters"><div><label for="history-channel">Kanał</label><select id="history-channel"><option value="">Wszystkie kanały</option></select></div><div><label for="history-direction">Kierunek</label><select id="history-direction"><option value="">Wszystkie</option><option value="rx">Odebrane</option><option value="tx">Nadane</option></select></div><div><label for="history-search">Szukaj w treści lub nadawcy</label><input id="history-search" type="search" maxlength="150" placeholder="Szukaj…"></div><button id="history-refresh" class="subtle-button" type="button">Odśwież</button></div>
+<div class="heading chat-actions"><label class="inline-check"><input id="history-unread" type="checkbox" checked> Tylko nieprzeczytane</label><button id="history-read-visible" class="subtle-button" type="button" disabled>Oznacz widoczne jako przeczytane</button></div><p class="small" id="history-read-result" role="status"></p><p class="small" id="history-info" role="status">Oczekiwanie na historię</p>
+<div id="message-list" class="message-list" aria-live="polite"></div>
+<div class="history-nav"><button id="history-newest" class="subtle-button" type="button" disabled>Najnowsze</button><button id="history-older" class="subtle-button" type="button" disabled>Starsze</button></div>
+</section></div><section class="card"><div class="heading"><h3>Wyślij własną wiadomość</h3><span class="tag" id="manual-count">Kolejka 0 / 20</span></div>
+<form id="manual-form" class="message-form"><label for="manual-channel">Kanał nadawania</label><select id="manual-channel" required></select><label for="manual-text">Wiadomość</label><textarea id="manual-text" rows="3" maxlength="350" required placeholder="Wpisz wiadomość, którą nada MeshAlertHub"></textarea><div class="heading"><span id="manual-length" class="small">0 / 350 bajtów UTF-8</span><button type="submit">Nadaj wiadomość</button></div></form>
+<p class="small">Wiadomości oznaczane jako [INFO operatora]. Nadają się kolejno z zachowaniem odstępów radia. Kanały Public i #emergency są wyłączone z nadawania ręcznego.</p><p id="manual-result" role="status" class="small"></p>
+<div class="table-wrap"><table><thead><tr><th>Przyjęto</th><th>Kanał</th><th>Stan</th><th>Fragmenty</th></tr></thead><tbody id="manual-history"></tbody></table></div></section>
+</div>
+<div class="page" data-view="/historia" hidden><div id="archive-host"></div></div>
+<div class="page" data-view="/odtwarzacz" hidden>
+<section class="card"><div class="heading"><h3>Stacje radia internetowego</h3></div>
+<p class="small">Wklej adres strumienia HTTP/HTTPS albo zaimportuj playlistę M3U. Dźwięk odtwarza przeglądarka, nie urządzenie MeshCore.</p>
+<form id="station-form" class="preference-form"><label for="station-link">Link strumienia lub playlisty .m3u</label><input id="station-link" type="url" placeholder="https://..." maxlength="1000" required><label for="station-name">Nazwa stacji (opcjonalna)</label><input id="station-name" maxlength="100"><button>Dodaj / importuj link</button></form>
+<div class="preference-form"><label for="station-file">Plik M3U (maks. 64 KB)</label><input id="station-file" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl"><button id="station-import" type="button">Importuj plik</button></div>
+<div class="heading station-options"><label class="inline-check"><input id="station-autoplay" type="checkbox"> Spróbuj automatycznie odtwarzać po zalogowaniu</label><button id="station-save" class="subtle-button" type="button">Zapisz ustawienia</button></div>
+<p id="station-result" class="small" role="status">Odczytywanie zapisanych stacji…</p><div id="station-list" class="station-list"></div>
+<p class="small">Przeglądarka może zablokować automatyczne odtwarzanie lub nie obsługiwać danego formatu, HLS i playlist bez CORS. Wtedy kliknij Odtwórz albo zaimportuj plik M3U z pełnymi linkami.</p></section></div>
+<div class="page" data-view="/kontakty" hidden><section class="card"><div class="heading"><h3>Kontakty Companion</h3><span class="tag" id="contacts-count">—</span></div><p class="small" id="contacts-fresh">Odczytaj listę z urządzenia.</p><div class="iptv-actions"><button id="contacts-refresh">Odczytaj z radia</button><button type="button" class="subtle-button" id="contacts-all">Zaznacz widoczne (maks. 20)</button><button type="button" class="subtle-button danger" id="contacts-delete" disabled>Usuń zaznaczone</button></div><p id="contacts-job" role="status" class="small"></p><progress id="contacts-progress" max="100" value="0" hidden></progress><label for="contacts-search">Wyszukaj nazwę lub klucz</label><input id="contacts-search" type="search"><label for="contacts-sort">Sortuj</label><select id="contacts-sort"><option value="name">Nazwa</option><option value="old">Najstarsze ogłoszenia</option><option value="hops">Najdłuższa zapisana trasa</option></select><div class="table-wrap"><table><thead><tr><th>Wybór</th><th>Nazwa / klucz publiczny</th><th>Typ</th><th>Ostatni advert</th><th>Trasa zapisana</th></tr></thead><tbody id="contacts-list"></tbody></table></div><p class="small">Trasa zapisana to nie aktualna odległość. Usuwanie dotyczy pamięci Companion; nie usuwa węzła z sieci.</p></section>
+<div class="wide-grid"><section class="card"><h3>Dodaj ręcznie</h3><form id="contacts-add" class="preference-form"><label for="contacts-name">Nazwa (maks. 31 bajtów UTF-8)</label><input id="contacts-name" maxlength="31" required><label for="contacts-key">Pełny klucz publiczny (64 znaki HEX)</label><input id="contacts-key" pattern="[0-9a-fA-F]{64}" maxlength="64" required><label for="contacts-type">Typ</label><select id="contacts-type"><option value="1">Companion</option><option value="2">Repeater / RPT</option><option value="3">Room</option></select><button>Dodaj do radia</button></form></section><section class="card"><h3>Limit automatycznego dodawania</h3><p id="contacts-limit-note" class="small">Wymaga firmware Companion obsługującego limit przeskoków.</p><form id="contacts-hops" class="preference-form" hidden><label for="contacts-limit">Maksymalna liczba przeskoków</label><input id="contacts-limit" type="number" min="-1" max="63" required><p class="small">-1 = bez limitu, 0 = tylko bezpośrednio, 1 = najwyżej 1 przeskok. Nie zmienia typów automatycznie dodawanych kontaktów i nie usuwa istniejących.</p><button>Zapisz limit</button></form></section></div></div>
+<div class="page" data-view="/mapa" hidden>
+<section class="card"><div class="heading"><h3>Analizator MeshCore — marwoj</h3><a class="subtle-button" href="https://analyzer.marwoj.net/" target="_blank" rel="noopener noreferrer">Otwórz analizator</a></div>
+<p class="small">Zewnętrzna mapa i połączenia zależą od danych operatora analizatora. Jeśli osadzanie jest blokowane, otwórz analizator w osobnej karcie.</p><button id="analyzer-load" type="button">Wyświetl analizator tutaj</button><iframe id="analyzer-frame" title="Analizator marwoj" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" hidden></iframe></section>
+<section class="card"><div class="heading"><h3>Repeatery znane botowi</h3></div><p class="small">Lista z kontaktów i odebranych ogłoszeń; nie jest potwierdzeniem aktualnej dostępności.</p><div class="table-wrap"><table><thead><tr><th>Repeater</th><th>Klucz (prefiks)</th><th>Ostatnio słyszany</th><th>Kontakt</th></tr></thead><tbody id="rpt-list"><tr><td colspan="4">Oczekiwanie na kontakty i ogłoszenia…</td></tr></tbody></table></div></section></div>
+<div class="page" data-view="/telemetria" hidden>
+<section class="card"><div class="heading"><h3>Zdalna telemetria repeatera</h3><span class="tag" id="rpt-contact-count">0 RPT</span></div>
+<div class="iptv-actions"><button type="button" class="subtle-button" id="rpt-contact-refresh" disabled>Odśwież kontakty z radia</button></div>
+<p class="small" id="rpt-contact-state" role="status" aria-live="polite">Wczytywanie zapisanych repeaterów…</p><progress id="rpt-contact-progress" max="100" value="0" hidden aria-label="Odczyt kontaktów"></progress><p class="small">Wybierz zapisany kontakt RPT i odczyt. Hasło jest opcjonalne, używane jednorazowo i niezapisywane. Korzystaj tylko z dostępu, do którego masz uprawnienia.</p>
+<form id="rpt-form" class="preference-form"><label for="rpt-select">Repeater</label><select id="rpt-select" required><option value="">Oczekiwanie na listę kontaktów</option></select><label for="rpt-mode">Rodzaj odczytu</label><select id="rpt-mode"><option value="status">Status — bateria, uptime, liczniki, RSSI/SNR</option><option value="telemetry">Telemetria — czujniki LPP</option><option value="both">Status i telemetria</option></select><label for="rpt-password">Hasło repeatera (opcjonalne)</label><input id="rpt-password" type="password" maxlength="64" autocomplete="off"><button type="submit" disabled>Odczytaj</button></form>
+<p id="rpt-result" class="small" role="status">Oczekiwanie na wybór repeatera</p><p id="rpt-job" class="small"></p><div class="table-wrap"><table><thead><tr><th>Parametr</th><th>Wartość</th></tr></thead><tbody id="rpt-data"></tbody></table></div><p class="small">Odstęp między zapytaniami: 30 s. Brak odpowiedzi nie oznacza awarii repeatera. Dostęp i pomiary zależą od oprogramowania, ACL i zasięgu.</p></section>
+<section class="card" id="rpt-admin-card">
+<div class="heading"><h3>Administracja RPT</h3><span class="tag" id="rpt-admin-tag">Niezalogowany</span></div>
+<p class="muted">Zdalna konfiguracja własnych repeaterów MeshCore przez Companion. Wymaga HTTPS oraz hasła administratora RPT. Sesja trwa do 10 minut; hasło nie jest zapisywane. Podczas sesji automatyczna telemetria jest wstrzymana.</p>
+<form id="rpt-admin-login" class="preference-form">
+<label for="rpt-admin-select">Repeater z kontaktów</label><select id="rpt-admin-select" required><option value="">Brak zapisanych repeaterów</option></select>
+<label for="rpt-admin-password">Hasło administratora repeatera</label><input id="rpt-admin-password" type="password" maxlength="64" autocomplete="off" required>
+<button id="rpt-admin-login-button" type="submit" disabled>Zaloguj do RPT</button>
+</form>
+<p id="rpt-admin-state" role="status" aria-live="polite">Oczekiwanie na stan.</p>
+<button type="button" class="subtle-button" id="rpt-admin-refresh">Odśwież stan administracji RPT</button>
+<div id="rpt-admin-tools" hidden>
+<form id="rpt-admin-read" class="preference-form">
+<label for="rpt-admin-read-field">Odczytaj parametr</label><select id="rpt-admin-read-field"><option value="version">Wersja firmware</option><option value="clock">Zegar RPT</option><option value="name">Nazwa</option><option value="repeat">Tryb repeatera</option><option value="radio">Parametry radiowe</option><option value="tx">Moc nadawania</option><option value="advert">Interwał lokalnego ADVERT (min)</option><option value="flood">Interwał flood ADVERT (h)</option><option value="lat">Szerokość geograficzna</option><option value="lon">Długość geograficzna</option></select><button id="rpt-admin-read-button" disabled>Odczytaj z RPT</button>
+</form>
+<form id="rpt-admin-write" class="preference-form">
+<label for="rpt-admin-write-field">Zmień parametr</label><select id="rpt-admin-write-field"><option value="name">Nazwa repeatera</option><option value="advert">Lokalny ADVERT (10–240 min)</option><option value="flood">Flood ADVERT (1–24 h)</option></select>
+<label for="rpt-admin-value">Nowa wartość</label><input id="rpt-admin-value" maxlength="30" required autocomplete="off"><button id="rpt-admin-write-button" disabled>Zatwierdź zmianę na RPT</button>
+</form>
+<button type="button" class="subtle-button" id="rpt-admin-logout" disabled>Zakończ sesję administracyjną</button>
+</div>
+<p id="rpt-admin-notice" role="status" aria-live="polite"></p>
+<pre id="rpt-admin-response" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto" aria-live="polite"></pre>
+</section>
+<section class="card"><div class="heading"><h3>Automatyczne odpytywanie RPT</h3></div><form id="rpt-schedule-form" class="preference-form"><label for="rpt-auto-select">Repeater do monitorowania</label><select id="rpt-auto-select" required><option value="">Oczekiwanie na listę kontaktów</option></select><label for="rpt-auto-minutes">Co ile minut (5–1440)</label><input id="rpt-auto-minutes" type="number" min="5" max="1440" value="15" required><label for="rpt-auto-mode">Zakres</label><select id="rpt-auto-mode"><option value="both">Status i telemetria</option><option value="telemetry">Telemetria czujników</option><option value="status">Status i bateria</option></select><button disabled>Zapisz / włącz monitorowanie</button></form>
+<p class="small">Maksymalnie 8 RPT. Harmonogram wykonuje odczyt, gdy radio jest dostępne i nie czekają komendy ani wiadomości ręczne. Interwał jest minimalny, nie gwarantowany. Wymaga uprawnień odczytu bez ponownego logowania; hasła nie są przechowywane.</p><p id="rpt-auto-result" role="status" class="small"></p><div id="rpt-auto-list" class="station-list"></div></section>
+<section class="card"><div class="heading"><h3>Wykresy ostatnich 24 godzin</h3><button id="rpt-chart-refresh" type="button" class="subtle-button">Odśwież</button></div><label for="rpt-chart-select">Repeater</label><select id="rpt-chart-select"><option value="">Oczekiwanie na repeater</option></select><p id="rpt-chart-note" role="status" class="small">—</p>
+<p class="small">Najedź na wykres, aby go powiększyć i zobaczyć wartość oraz godzinę pomiaru. Przycisk Powiększ otwiera widok szczegółowy.</p>
+<div class="telemetry-grid"><div class="telemetry-card">
+<div class="rpt-chart-heading"><h4>Temperatura (°C)</h4><button type="button" class="subtle-button rpt-zoom-button" id="rpt-zoom-temperature" aria-label="Powiększ wykres: Temperatura (°C)">Powiększ</button></div>
+<div class="rpt-plot"><canvas id="rpt-chart-temperature" aria-label="Temperatura (°C), ostatnie 24 godziny" role="img"></canvas><div class="rpt-crosshair" id="rpt-line-temperature" aria-hidden="true" hidden></div></div>
+<p id="rpt-detail-temperature" class="rpt-detail small">Najedź na pomiar, aby zobaczyć szczegóły.</p>
+<div id="rpt-legend-temperature" class="small rpt-legend"></div>
+</div>
+<div class="telemetry-card">
+<div class="rpt-chart-heading"><h4>Napięcie czujników (V)</h4><button type="button" class="subtle-button rpt-zoom-button" id="rpt-zoom-voltage" aria-label="Powiększ wykres: Napięcie czujników (V)">Powiększ</button></div>
+<div class="rpt-plot"><canvas id="rpt-chart-voltage" aria-label="Napięcie czujników (V), ostatnie 24 godziny" role="img"></canvas><div class="rpt-crosshair" id="rpt-line-voltage" aria-hidden="true" hidden></div></div>
+<p id="rpt-detail-voltage" class="rpt-detail small">Najedź na pomiar, aby zobaczyć szczegóły.</p>
+<div id="rpt-legend-voltage" class="small rpt-legend"></div>
+</div>
+<div class="telemetry-card">
+<div class="rpt-chart-heading"><h4>Bateria repeatera (V)</h4><button type="button" class="subtle-button rpt-zoom-button" id="rpt-zoom-battery" aria-label="Powiększ wykres: Bateria repeatera (V)">Powiększ</button></div>
+<div class="rpt-plot"><canvas id="rpt-chart-battery" aria-label="Bateria repeatera (V), ostatnie 24 godziny" role="img"></canvas><div class="rpt-crosshair" id="rpt-line-battery" aria-hidden="true" hidden></div></div>
+<p id="rpt-detail-battery" class="rpt-detail small">Najedź na pomiar, aby zobaczyć szczegóły.</p>
+<div id="rpt-legend-battery" class="small rpt-legend"></div>
+</div></div>
+<dialog id="rpt-zoom-dialog" class="rpt-zoom-dialog" aria-labelledby="rpt-zoom-title">
+<div class="heading rpt-zoom-heading"><h3 id="rpt-zoom-title">Wykres szczegółowy</h3><button type="button" id="rpt-zoom-close" class="subtle-button">Zamknij</button></div>
+<p class="small" id="rpt-zoom-repeater"></p>
+<label for="rpt-zoom-range">Zakres wykresu</label><select id="rpt-zoom-range"><option value="24">Ostatnie 24 godziny</option><option value="6">Ostatnie 6 godzin</option><option value="1">Ostatnia godzina</option></select>
+<div class="rpt-plot rpt-zoom-plot"><canvas id="rpt-chart-zoom" tabindex="0" role="img" aria-label="Szczegółowy wykres; użyj strzałek w lewo i w prawo do wyboru pomiaru"></canvas><div class="rpt-crosshair" id="rpt-line-zoom" aria-hidden="true" hidden></div></div>
+<p id="rpt-detail-zoom" class="rpt-detail">Najedź lub dotknij wykresu, aby wybrać pomiar.</p>
+<div id="rpt-legend-zoom" class="small rpt-legend"></div>
+<p class="small">Przesuń kursorem lub palcem po wykresie. Strzałki lewo/prawo wybierają kolejne rzeczywiste odczyty.</p>
+</dialog>
+<p class="small">Wykres pokazuje rzeczywiste odczyty, nie szacuje procentu baterii. Puste okresy oznaczają brak danych. Próbki starsze niż 24 godziny są usuwane automatycznie.</p></section></div>
+<div class="page" data-view="/komendy" hidden>
+<section class="card"><div class="heading"><h3>Komendy na kanałach</h3><span id="command-count" class="tag">—</span></div><label for="command-channel">Wybierz aktywny kanał</label><select id="command-channel"></select><p id="command-note" class="small"></p><div class="table-wrap"><table><thead><tr><th>Komenda</th><th>Funkcja</th></tr></thead><tbody id="command-table"></tbody></table></div><p class="small">Pogoda: !pogoda tomaszów, !pogoda zamość, !pogoda lublin (tak samo !prognoza). Komendy nie odróżniają wielkości liter. Dostęp zależy od konfiguracji kanału.</p></section>
+</div>
+<div class="page" data-view="/alerty" hidden>
+<section class="card"><div class="heading"><h3>Źródła alertów</h3><span class="small">Ostatni poprawny odczyt</span></div><div class="table-wrap"><table><thead><tr><th>Źródło</th><th>Stan</th><th>Odczyt</th><th>Wpisy</th><th>Akcje</th></tr></thead><tbody id="sources"></tbody></table></div><p class="small">Wyłączenie zatrzymuje odczyt i dalsze nadawanie alertów z tego źródła. Nie usuwa historii ani już nadanych wiadomości. W przypadku SMS wyłącza import w bocie, nie modem.</p><div id="source-operation" class="operation" hidden><progress id="source-progress" max="100" value="0" aria-label="Postęp zapisu źródła"></progress><p id="source-result" role="status" aria-live="polite"></p></div></section>
+<section class="card"><div class="heading"><h3>Dodaj własne źródło alertów</h3></div>
+<form id="source-form" class="preference-form"><label for="source-name">Nazwa</label><input id="source-name" required maxlength="40" placeholder="np. Powiatowe centrum kryzysowe"><label for="source-url">Publiczny adres HTTPS</label><input id="source-url" type="url" required maxlength="1000" placeholder="https://.../alerty.json"><label for="source-format">Format danych</label><select id="source-format"><option value="json">JSON — lista alertów z TERYT</option><option value="xml">XML — alerts/alert</option></select><button type="submit">Dodaj źródło</button></form>
+<p class="small">Nowe źródło jest domyślnie wyłączone. Dodawaj tylko zaufane źródła z opisanym w instrukcji formatem, datami ważności i kodami TERYT. Maks. 8 własnych źródeł. Nie wprowadzaj haseł ani tokenów w URL. Dowolne strony HTML i RSS nie są obsługiwane.</p></section>
+</div>
+<div class="page" data-view="/logi" hidden>
+<section class="card"><div class="heading"><h3>Dziennik mesh-alert-hub.service</h3><span class="tag" id="journal-status">Oczekiwanie</span></div>
+<div class="journal-controls"><label>Poziom<select id="journal-level"><option value="all">Wszystkie</option><option value="warning">Ostrzeżenia i błędy</option><option value="error">Błędy</option></select></label><label>Filtr tekstu<input id="journal-search" type="search" maxlength="160" placeholder="np. RSO, Radio, Timeout"></label><button id="journal-pause" type="button" class="subtle-button">Wstrzymaj</button><button id="journal-refresh" type="button" class="subtle-button">Odśwież</button></div>
+<label class="inline-check"><input id="journal-scroll" type="checkbox" checked> Automatycznie przewijaj</label>
+<p class="small" id="journal-note" role="status">Ostatnie 250 wpisów, odświeżanie co 3 sekundy.</p>
+<pre id="journal-output" class="journal-output" tabindex="0" aria-label="Logi bota"></pre>
+<p class="small">Odczyt wyłącznie journalctl dla usługi bota; logi mogą zawierać prywatne informacje. Filtrowanie nie usuwa wpisów z dziennika systemowego.</p></section></div>
+<div class="page" data-view="/ustawienia" hidden>
+<section class="card" id="security"><div class="heading"><h3>Bezpieczeństwo i urządzenia</h3><button type="button" class="subtle-button" id="security-refresh">Odśwież</button></div>
+<p class="small" id="security-state">Aktywuj 2FA w konsoli serwera zgodnie z instrukcją v3.0.0.</p>
+<div id="security-content" hidden>
+<p id="security-recovery" class="small"></p>
+<div id="totp-section">
+  <h4>Aplikacje Authenticator (2FA)</h4>
+  <div class="table-wrap"><table><thead><tr><th>Telefon / urządzenie</th><th>Ostatni kod</th><th>Akcja</th></tr></thead><tbody id="totp-list"></tbody></table></div>
+  <p class="small" id="totp-note">Dodaj osobny kod dla każdego telefonu. Główny Authenticator konfiguruje się w konsoli serwera.</p>
+  <div id="totp-controls" hidden>
+    <form id="totp-start-form" class="preference-form">
+      <label for="totp-name">Nazwa nowego telefonu</label><input id="totp-name" maxlength="40" placeholder="np. Galaxy S24 lub iPhone" required>
+      <label for="totp-password">Obecne hasło administratora</label><input id="totp-password" type="password" maxlength="128" autocomplete="current-password" required>
+      <label for="totp-current">Aktualny kod z działającej aplikacji 2FA</label><input id="totp-current" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button type="submit">Dodaj telefon · wygeneruj QR</button>
+    </form>
+    <div id="totp-qr-box" class="totp-qr-box" hidden>
+      <div class="heading"><h4>Zeskanuj w Google / Microsoft Authenticator</h4><span class="pill" id="totp-countdown">5:00</span></div>
+      <img id="totp-qr" width="264" height="264" alt="Kod QR konfiguracji nowego Authenticatora" referrerpolicy="no-referrer">
+      <details><summary>Nie możesz zeskanować? Pokaż klucz ręczny</summary><p class="small">Konto czasowe TOTP, 6 cyfr, 30 sekund. Nie udostępniaj klucza.</p><div id="totp-manual" class="totp-manual"></div></details>
+      <form id="totp-confirm-form" class="preference-form"><label for="totp-new-code">Kod z NOWEGO telefonu</label><input id="totp-new-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button type="submit">Potwierdź i aktywuj telefon</button></form>
+      <button class="subtle-button" type="button" id="totp-cancel">Anuluj dodawanie</button>
+    </div>
+    <form id="totp-revoke-form" class="preference-form" hidden>
+      <h4>Odwołaj Authenticator: <span id="totp-revoke-name"></span></h4>
+      <label for="totp-revoke-password">Obecne hasło administratora</label><input id="totp-revoke-password" type="password" maxlength="128" autocomplete="current-password" required>
+      <label for="totp-revoke-code">Aktualny kod z aktywnego Authenticatora</label><input id="totp-revoke-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+      <button type="submit" class="danger">Odwołaj telefon</button><button type="button" id="totp-revoke-cancel" class="subtle-button">Anuluj</button>
+    </form>
+  </div>
+  <p class="small" id="totp-result" role="status" aria-live="polite"></p>
+</div>
+<div id="security-issue" hidden><h4>Certyfikat tego urządzenia</h4><p class="small">Wydaj certyfikat automatycznie z panelu. Możesz również pozostać przy logowaniu hasłem i 2FA. Pobranie wymaga świeżego kodu; instalację potwierdzasz w swoim systemie.</p>
+<form id="security-cert-form" class="preference-form"><label for="security-format">Format dla urządzenia</label><select id="security-format"><option value="p12">Windows / Android (.p12)</option><option value="ios">iPhone / iPad (.mobileconfig)</option></select><label for="security-p12">Nowe hasło certyfikatu (min. 12 znaków)</label><input id="security-p12" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><label for="security-otp">Aktualny kod 2FA (jeśli nie potwierdzono go w ostatnich 5 minutach)</label><input id="security-otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code"><button type="submit">Wydaj i pobierz certyfikat</button></form></div>
+<p id="security-result" class="small" role="status"></p><h4>Zalogowane i zaufane urządzenia</h4><div class="table-wrap"><table><thead><tr><th>Urządzenie</th><th>Adres IP</th><th>Ostatnie logowanie</th><th>Stan</th><th>Akcja</th></tr></thead><tbody id="security-devices"></tbody></table></div><p class="small">Odwołanie unieważnia sesję, zapamiętanie i certyfikat wydany z panelu. Certyfikaty ręczne z v2.19 odwołuj również w konsoli.</p>
+<h4>Historia logowań internetowych</h4><div class="table-wrap"><table><thead><tr><th>Data i godzina</th><th>Adres IP</th><th>Urządzenie</th><th>Wynik</th></tr></thead><tbody id="security-history"></tbody></table></div></div></section>
+<section class="card appearance-card"><div class="heading"><h3>Wygląd panelu</h3></div>
+<form id="appearance-form" class="appearance-form">
+<div class="appearance-fields">
+<div><label for="panel-theme">Motyw kolorystyczny</label><select id="panel-theme"><option value="dark">Ciemny — domyślny</option><option value="light">Jasny</option><option value="navy">Granatowy</option><option value="forest">Leśny</option><option value="violet">Fioletowy</option><option value="graphite">Grafitowy</option><option value="sand">Piaskowy</option><option value="contrast">Wysoki kontrast</option></select></div>
+<div><label for="panel-accent">Kolor akcentu</label><select id="panel-accent"><option value="auto">Domyślny dla motywu</option><option value="mint">Miętowy</option><option value="blue">Niebieski</option><option value="cyan">Turkusowy</option><option value="amber">Bursztynowy</option><option value="violet">Fioletowy</option><option value="rose">Różowy</option><option value="red">Czerwony</option></select></div>
+<div><label for="panel-style">Styl strony</label><select id="panel-style"><option value="classic">Klasyczny</option><option value="modern">Nowoczesny — zaokrąglony</option><option value="compact">Kompaktowy</option><option value="technical">Techniczny</option><option value="comfortable">Komfortowy — większy tekst</option></select></div>
+</div>
+<div class="appearance-preview"><span class="appearance-swatch" aria-hidden="true"></span><div><strong>Podgląd aktualnego wyglądu</strong><p class="small">Kolory i układ zmieniają się na żywo. Zapisany wygląd będzie używany również na stronie logowania i widoku ogólnym.</p></div></div>
+<div class="appearance-actions"><button type="submit" id="appearance-save">Zapisz wygląd</button><button type="button" class="subtle-button" id="appearance-reset">Przywróć domyślny wygląd</button></div>
+<p class="small" id="appearance-result" role="status"></p></form></section>
+<section class="card"><div class="heading"><h3>Dostęp LAN / WireGuard i sesja</h3></div><p id="network-current" class="small">—</p>
+<form id="prefs-form" class="preference-form"><label class="inline-check"><input id="allow-private" type="checkbox"> Zezwalaj na wszystkie prywatne adresy IPv4 (LAN / VPN)</label><label for="vpn-cidr">Dodatkowe podsieci WireGuard (po przecinku)</label><input id="vpn-cidr" placeholder="10.8.0.0/24, 100.64.10.0/24"><label for="idle-minutes">Zwykła sesja — wylogowanie po bezczynności (minuty)</label><input id="idle-minutes" type="number" min="1" max="720" required><label for="remember-idle-minutes">„Pozostań zalogowany” — wylogowanie po bezczynności (minuty)</label><input id="remember-idle-minutes" type="number" min="1" max="1440" required><p class="small">Zwykła sesja wygasa najpóźniej po 12 godzinach; „Pozostań zalogowany” najpóźniej po 24 godzinach od logowania. Dłuższy czas stosuje się tylko po zaznaczeniu opcji przy logowaniu przez HTTPS.</p><button>Zapisz ustawienia</button></form><p id="prefs-result" role="status" class="small"></p><p class="small">Dostęp nadal wymaga hasła. Tylko prywatne adresy, nie Internet. Po zmianie sprawdź routing AllowedIPs i zaporę Debian/Proxmox.</p></section>
+<section class="card"><div class="heading"><h3>Port panelu WWW</h3><span id="web-port-current" class="tag">—</span></div><form id="web-port-form" class="port-form"><div><label for="web-port">Nowy port WWW (1024–65535)</label><input id="web-port" type="number" min="1024" max="65535" required></div><button>Zmień port</button></form><p id="tls-state" class="small">—</p><p class="small">Po sprawdzeniu portu panel przejdzie na nowy adres. Nie zmienia zapory sieciowej ani ustawień Proxmox.</p><div id="port-operation" class="operation" hidden><progress id="port-progress" max="100" value="0" aria-label="Postęp zmiany portu"></progress><p id="port-result" role="status" aria-live="polite"></p></div></section>
+<section class="card"><div class="heading"><h3>Konto administratora</h3></div><form id="account-form" class="account-form"><div><label for="old-password">Obecne hasło</label><input id="old-password" type="password" autocomplete="current-password" required maxlength="128"></div><div><label for="new-password">Nowe hasło</label><input id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></div><div><label for="confirm-password">Powtórz hasło</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></div><div id="account-otp-row" hidden><label for="account-otp">Aktualny kod 2FA</label><input id="account-otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></div><button type="submit">Zmień hasło</button></form><p id="account-result" class="small" role="status"></p></section><section class="card"><div class="heading"><h3>Historia wiadomości</h3></div><p class="small">Lokalna historia obejmuje aktywne kanały, odbiór Public i fragmenty zaakceptowane przez radio. Wiadomości pozostają w archiwum po oznaczeniu jako przeczytane, do upływu 7 dni. Nie obejmuje prywatnych DM. Po usunięciu kanału stare wpisy pozostają do upływu retencji. Dostęp ma zalogowany administrator.</p><p id="history-clear-result" role="status" class="small"></p><button id="history-clear" class="subtle-button danger" type="button">Usuń całą historię wiadomości</button><p class="small">Baza alertów, konfiguracja i hasło nie zostaną zmienione. Kopie zapasowe mogą nadal zawierać dane.</p></section></div>
+<footer class="panel-footer"><div><strong>MeshAlertHub</strong><span>Panel administracyjny · v3.0.0</span></div><time data-clock-date>—</time></footer>
+</main></body></html>

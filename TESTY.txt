@@ -1,0 +1,22 @@
+MeshAlertHub 3.0, 21.12.2026
+Python: 287 testów regresji i nowych funkcji: OK (unittest discover).
+Testy obejmują istniejące funkcje, konfigurację regionalną, odczyt TERYT,
+pogodę, neutralne uruchomienie, walidację TCP i symulowany handshake SDK.
+Weryfikacja źródła: oficjalna dokumentacja TERYT GUS, MeshCore FAQ/flasher,
+sygnatura create_tcp w bibliotece meshcore 2.3.25; przykład RSO province slug
+dla 16 województw z wcześniej pobranej listy dostawcy.
+Brak fizycznych testów wszystkich modeli i live testów każdego województwa.
+Testy: python3 -m unittest discover -s tests -q (w venv z requirements.txt).
+
+Frontend: 15 skryptów testowych Node.js: OK.
+Android: weryfikacja podpisu APK i wyrównania, 28 testów Endpoint, 1061 sprawdzeń DisplayPolicy: OK.
+Nie uruchamiano fizycznego telefonu ani rzeczywistego radia w tej sesji.
+
+Edycja GitHub / instalator:
+- 301 testów Python (w tym 14 nowych testów instalatora, walidacji profilu,
+  konfiguracji ENV, bezpiecznego zakładania kanałów, sumy SHA i traversal): OK.
+- Ręczny pełny przebieg setup.sh --preview w terminalu: OK (bez zmian systemu).
+- bash -n dla skryptów i sprawdzenie struktury ZIP: OK.
+- Instalator i testy radia nie były uruchamiane z prawdziwym radiem ani na
+  produkcyjnej Debian VM. Repozytorium GitHub nie zostało opublikowane,
+  zatem pobranie z rzeczywistego URL należy sprawdzić po publikacji.

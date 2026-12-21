@@ -1,0 +1,26 @@
+MeshAlertHub 3.0 — skrót (pełna kolejność: START_TUTAJ.md).
+# root w nowej VM
+apt-get update
+apt-get install -y unzip
+unzip MeshAlertHub-v3.0.0.zip
+cd MeshAlertHub-v3.0.0
+bash install.sh
+python3 /opt/mesh-alert-hub/configure_region.py
+nano /etc/mesh-alert-hub.env
+systemctl stop mesh-alert-hub
+set -a; source /etc/mesh-alert-hub.env; set +a
+/opt/mesh-alert-hub/.venv/bin/python /opt/mesh-alert-hub/bot.py --list-usb
+/opt/mesh-alert-hub/.venv/bin/python /opt/mesh-alert-hub/bot.py --check-radio
+runuser -u alertbot -g alertbot -G dialout -- /opt/mesh-alert-hub/.venv/bin/python /opt/mesh-alert-hub/bot.py --check-api
+# wpisz SWÓJ adres LAN (przykład poniżej), zaufaj CA wg HTTPS.md
+python3 /opt/mesh-alert-hub/setup_https.py 192.168.1.50
+systemctl enable --now mesh-alert-hub
+systemctl status mesh-alert-hub --no-pager
+journalctl -u mesh-alert-hub -f
+# Po doborze kanałów i testach ustaw DRY_RUN=0:
+nano /etc/mesh-alert-hub.env
+systemctl restart mesh-alert-hub
+systemctl status mesh-alert-hub --no-pager
+# Zapamiętaj także polecenia awaryjne:
+python3 /opt/mesh-alert-hub/recovery.py backup /root/mesh-alert-hub-backup.tar.gz.gpg
+python3 /opt/mesh-alert-hub/recovery.py verify /root/mesh-alert-hub-backup.tar.gz.gpg

@@ -1,0 +1,47 @@
+MIKROTIK — MeshAlertHub, port 80/443
+
+Router: aktualnie WAN zawiera ether1 (sprawdź), LAN bridge, WG osobno.
+Publiczne IPv4: 203.0.113.10 (potwierdź przed konfiguracją).
+Debian: 192.168.1.50/24, brama 192.168.1.1, DNS 1.1.1.1.
+
+Zatrzymaj starą VM przed przywróceniem nowej z tym samym IP.
+Jeżeli istnieją reguły strona80/strona443, NIE twórz duplikatów.
+Na czas reinstalacji możesz je wyłączyć:
+ /ip firewall nat disable [find where comment="strona80"]
+ /ip firewall nat disable [find where comment="strona443"]
+
+Sprawdzenie:
+ /interface list member print
+ /ip firewall nat print detail where chain=dstnat
+ /ip firewall nat print stats where chain=dstnat
+ /ip firewall filter print detail without-paging where chain=forward
+
+Prawidłowa reguła w WinBox IP -> Firewall -> NAT:
+  Chain dstnat, Protocol 6 (tcp), Dst.Port 80, In.Interface PUSTE,
+  In.Interface List WAN, Action dst-nat, To Addresses 192.168.1.50, To Ports 80.
+  Druga analogicznie 443 -> 443.
+  Jeśli router faktycznie ma bezpośrednio adres 203.0.113.10 na WAN,
+  można zawęzić też Dst.Address do tego adresu.
+NIE ustawiaj In.Interface=lo. NIE pomijaj ograniczenia WAN (przechwyciłoby
+ruch LAN na portach 80/443). Nie wyłączaj firewalla, masquerade ani WireGuard.
+Nie otwieraj 8080/SSH/8006 na WAN.
+
+Tylko w przypadku, gdy tych dwóch reguł NIE MA, możesz je dodać jako wyłączone:
+ /ip firewall nat add chain=dstnat action=dst-nat protocol=tcp in-interface-list=WAN dst-port=80 to-addresses=192.168.1.50 to-ports=80 comment="strona80" disabled=yes
+ /ip firewall nat add chain=dstnat action=dst-nat protocol=tcp in-interface-list=WAN dst-port=443 to-addresses=192.168.1.50 to-ports=443 comment="strona443" disabled=yes
+
+Po przygotowaniu VM, Nginx i hasła lokalnego, włącz konkretne reguły:
+ /ip firewall nat enable [find where comment="strona80"]
+ /ip firewall nat enable [find where comment="strona443"]
+
+Jeżeli Internet przestaje działać, wyłącz wyłącznie powyższe reguły i sprawdź
+WAN. Jeśli port 80 ma timeout, przed ponowieniem Certbot sprawdź liczniki NAT,
+firewall forward i test ACME na Debianie. Nie czyść całej tabeli connection
+tracking bez potrzeby (rozłączy inne połączenia).
+
+IP -> DHCP Server -> Leases: jeśli MeshAlertHub jest klientem DHCP, odszukaj jego
+192.168.1.50 i kliknij Make Static. Przy statycznym IP w Debianie nadal zarezerwuj
+adres lub wyłącz go z puli dynamicznej, aby nie wystąpił konflikt.
+
+W systemie MikroTik wykonaj osobny zaszyfrowany backup konfiguracji i zapisz
+poza routerem. Nie wysyłaj kopii konfiguracyjnej ani haseł w czacie.

@@ -1,0 +1,35 @@
+/* Optional real Chromium integration. Requires Playwright and installed Chromium. */
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),path=require("node:path"),cp=require("node:child_process");
+const root=path.resolve(__dirname,"../..");
+const app=cp.spawn(process.env.RPT_TEST_PYTHON||"python3",["-u",path.join(__dirname,"rpt_browser.py")],{cwd:root,env:{...process.env,PYTHONPATH:root}});
+let browser;
+const portPromise=new Promise((res,rej)=>{app.stdout.once("data",x=>res(Number(String(x).trim())));app.stderr.on("data",x=>process.stderr.write(x));app.on("exit",()=>rej(Error("App exited")));setTimeout(()=>rej(Error("App startup timeout")),10000).unref()});
+(async()=>{
+ const port=await portPromise,url="http://127.0.0.1:"+port;
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium",headless:true,args:["--no-sandbox"]});
+ const ctx=await browser.newContext({viewport:{width:1366,height:1000}});
+ const page=await ctx.newPage(),errors=[];page.on("pageerror",err=>errors.push(err.message));
+ const login=await ctx.request.post(url+"/api/setup",{headers:{"X-Panel-Request":"1"},data:{code:"b".repeat(32),password:"integration-test-password",confirm:"integration-test-password"}});
+ assert.equal(login.status(),200);
+ await page.goto(url+"/telemetria");await page.locator("#rpt-legend-temperature").getByText("3 pom.",{exact:false}).waitFor();
+ assert.equal(await page.locator('[data-page="/iptv"]').count(),0);
+ assert.equal((await ctx.request.get(url+"/api/iptv")).status(),404);
+ const mini=page.locator("#rpt-chart-temperature");
+ await mini.hover({position:{x:270,y:110}});await page.locator("#rpt-detail-temperature").getByText("najbliższy zapis",{exact:false}).waitFor();
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector("#rpt-chart-temperature").closest(".telemetry-card")).transform!=="none");
+ assert.match(await page.locator("#rpt-detail-temperature").innerText(),/°C/);
+ await page.locator("#rpt-zoom-temperature").click();await page.locator("#rpt-zoom-dialog").waitFor();
+ await page.locator("#rpt-zoom-range").selectOption("1");await page.locator("#rpt-legend-zoom").getByText("2 pom.",{exact:false}).waitFor();
+ await page.locator("#rpt-chart-zoom").focus();await page.keyboard.press("ArrowRight");
+ assert.match(await page.locator("#rpt-detail-zoom").innerText(),/20,25.*°C/);
+ await page.keyboard.press("ArrowRight");assert.match(await page.locator("#rpt-detail-zoom").innerText(),/24,5.*°C/);
+ await page.keyboard.press("Escape");assert.equal(await page.locator("#rpt-zoom-dialog").isVisible(),false);
+ const mobile=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,storageState:await ctx.storageState()});
+ const phone=await mobile.newPage();phone.on("pageerror",err=>errors.push(err.message));
+ await phone.goto(url+"/telemetria");await phone.locator("#rpt-legend-battery").getByText("3 pom.",{exact:false}).waitFor();await phone.locator("#rpt-zoom-battery").tap();
+ await phone.locator("#rpt-zoom-dialog").waitFor();await phone.locator("#rpt-chart-zoom").tap({position:{x:250,y:120}});
+ assert.match(await phone.locator("#rpt-detail-zoom").innerText(),/ V/);
+ assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),"mobile page overflow");
+ assert.deepEqual(errors,[]);
+ console.log("Chromium: hover scaling, exact value, zoom dialog, keyboard, touch and mobile layout OK");
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();app.kill()});

@@ -1,0 +1,26 @@
+MESHALERTHUB 3.0 — KOMENDY MESHCORE
+Komendy przypisuje administrator w Kanały → Edytuj.
+Public (slot 0) i #emergency: brak komend i nadawania ręcznego bota.
+Kanał test: domyślnie diagnostyka, bez automatycznych alertów.
+Kanały all/local: alerty z wybranego obszaru; manual: bez auto-alertów.
+Komendy dostępne zależnie od zaznaczenia:
+test / Test / !test  — lokalizacja stacji, trasa, hops, SNR, RSSI (jeśli dostępne)
+!ping               — PONG
+!trasa              — orientacyjne identyfikatory i nazwy repeaterów
+!radio              — parametry LoRa
+!uptime             — czas pracy
+!statystyki         — liczniki i stan kolejki
+!heard              — ostatnio słyszani nadawcy
+!repeater           — znane repeatery
+!pomoc              — komendy dla tego kanału
+!status             — czasy odczytów źródeł
+!alert              — znane alerty
+!rcb                — komunikaty RCB
+!rso                — komunikaty RSO
+!imgw               — ostrzeżenia IMGW
+!pogoda             — domyślne miasto w profilu
+!pogoda [alias]     — bieżące warunki, np. !pogoda warszawa
+!prognoza [alias]   — prognoza, np. !prognoza warszawa
+Nazwy i aliasy ustaw w konfiguratorze regionu. Kolejka RAM 50 komend domyślnie;
+przy restarcie nie zachowuje oczekujących odpowiedzi. Minimalne przerwy
+chronią sieć przed zalaniem; radio nie gwarantuje dostarczenia.

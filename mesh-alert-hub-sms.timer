@@ -1,0 +1,9 @@
+[Unit]
+Description=Sprawdzanie SMS dla MeshAlertHub
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+Unit=mesh-alert-hub-sms.service
+[Install]
+WantedBy=timers.target

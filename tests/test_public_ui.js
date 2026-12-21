@@ -1,0 +1,38 @@
+/* Public status, root session check, safe rendering and public fallback. */
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const els={},requests=[];let fail=false,appearance,authenticated=false,redirect="";
+const node=()=>({textContent:"",className:"",children:[],append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v}});
+const el=id=>els[id]??=node();
+const snapshot={appearance:{theme:"forest",accent:"blue",style:"modern"},radio:"online",uptime:3662,temperature:22.3,battery_v:3.91,updated_at:Date.now()/1000,sources:[{label:"IMGW",state:"ok",count:2},{label:"RCB",state:"waiting",count:null}]};
+const ctx=vm.createContext({applyPanelAppearance:v=>appearance=v,document:{getElementById:el,createElement:node},location:{protocol:"https:",pathname:"/",replace:x=>redirect=x},Date,AbortSignal,setInterval(){},fetch:async url=>{requests.push(url);return {ok:!fail,json:async()=>url==="/api/auth"?{authenticated}:snapshot}}});
+const html=fs.readFileSync(path.join(__dirname,"../public.html"),"utf8");
+assert.match(html,/href="\/login"/);
+assert.doesNotMatch(html,/assets\/(panel|prefs)\.js/);
+const code=fs.readFileSync(path.join(__dirname,"../public.js"),"utf8").replace(/refreshPublic\(\);setInterval\(refreshPublic,10000\);resumeSession\(\);\s*$/,"");
+vm.runInContext(code,ctx);
+(async()=>{
+ await vm.runInContext("refreshPublic()",ctx);
+ assert.equal(els["public-radio"].textContent,"Połączone");
+ assert.deepEqual(appearance,snapshot.appearance);
+ assert.match(els["public-temperature"].textContent,/22,3/);
+ assert.equal(els["public-sources"].children[0].children[2].textContent,"2");
+ assert.match(els["public-transport"].textContent,/HTTPS/);
+ fail=true;await vm.runInContext("refreshPublic()",ctx);
+ assert.equal(els["public-radio"].textContent,"—");
+ assert.equal(els["public-sources"].children.length,0);
+ assert.deepEqual(requests,["/api/public-status","/api/public-status"]);
+ fail=false;
+ assert.equal(await vm.runInContext("resumeSession()",ctx),false);
+ assert.equal(redirect,"");
+ authenticated=true;
+ assert.equal(await vm.runInContext("resumeSession()",ctx),true);
+ assert.equal(redirect,"/admin");
+ ctx.location.pathname="/status";redirect="";
+ assert.equal(await vm.runInContext("resumeSession()",ctx),false);
+ assert.equal(redirect,"");
+ assert.deepEqual(requests,["/api/public-status","/api/public-status","/api/auth","/api/auth"]);
+ ctx.location.pathname="/";fail=true;
+ assert.equal(await vm.runInContext("resumeSession()",ctx),false);
+ assert.equal(redirect,"");
+ console.log("JS public dashboard: public metrics, active root session restore, guest/error fallback and /status preserved OK");
+})().catch(err=>{console.error(err);process.exit(1)});

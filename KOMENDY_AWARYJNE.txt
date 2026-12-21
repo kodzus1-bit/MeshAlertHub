@@ -1,0 +1,115 @@
+NOWOŚĆ v2.25: interaktywne wykresy RPT; 30 s, IPTV wyłączone — WYKRESY_RPT.md.
+NOWOŚĆ v2.24: automatyczne kontakty RPT — patrz TELEMETRIA_RPT.md.
+NOWOŚĆ v2.23: Tvheadend przez WireGuard i HLS — patrz TVHEADEND.md.
+NOWOŚĆ v2.22: zakładka IPTV — patrz IPTV.md.
+LUBELSKI ALERTBOT v2.25 — polecenia awaryjne (Debian 13, MeshAlertHub)
+Czytaj sekcje osobno; NIE wklejaj całego pliku naraz. START_TUTAJ.md wyjaśnia kolejność.
+
+=== ROOT / DIAGNOSTYKA ===
+su -
+ip -br -4 addr
+ip -4 route
+cat /etc/network/interfaces
+cat /etc/resolv.conf
+getent ahostsv4 www.gov.pl
+curl -I --max-time 10 https://www.gov.pl
+lsusb
+ls -l /dev/serial/by-id/ /dev/ttyACM*
+systemctl status mesh-alert-hub --no-pager
+journalctl -u mesh-alert-hub -n 50 --no-pager
+journalctl -u mesh-alert-hub -f
+systemctl status mesh-alert-hub-journal --no-pager
+systemctl status nginx --no-pager
+nginx -t
+systemctl list-timers mesh-alert-hub-acme.timer --all --no-pager
+
+=== KOPIA NA DZIAŁAJĄCYM SERWERZE (nie instaluj ponownie bota) ===
+cd /home/operator
+apt-get update
+apt-get install -y unzip gnupg
+unzip MeshAlertHub-Universal-v2.25.zip
+cd MeshAlertHub-Universal-v2.25
+python3 recovery.py backup
+ls -lh /root/mesh-alert-hub-backup-*.tar.gz.gpg
+# Podstaw faktyczny plik:
+python3 recovery.py verify /root/mesh-alert-hub-backup-RRRRMMDD-GGMMSS.tar.gz.gpg
+f=/root/mesh-alert-hub-backup-RRRRMMDD-GGMMSS.tar.gz.gpg
+install -o operator -g operator -m 0600 "$f" "/home/operator/$(basename "$f")"
+sha256sum "$f"
+# Pobierz z /home/operator przez SFTP. Sprawdź status bota i skopiuj poza VM.
+
+=== CZYSTA VM (stara VM zatrzymana; WAN 80/443 wyłączony) ===
+# Ustaw sieć zgodnie z START_TUTAJ.md, ens18 lub właściwa karta.
+cd /home/operator
+apt-get update
+apt-get install -y unzip gnupg curl usbutils
+unzip MeshAlertHub-Universal-v2.25.zip
+cd MeshAlertHub-Universal-v2.25
+bash install.sh
+# Jeśli posiadasz kopię, nie uruchamiaj bota przed restore:
+python3 recovery.py verify /home/operator/mesh-alert-hub-backup-RRRRMMDD-GGMMSS.tar.gz.gpg
+python3 recovery.py restore /home/operator/mesh-alert-hub-backup-RRRRMMDD-GGMMSS.tar.gz.gpg
+# Jeśli nie masz kopii, pomiń te dwa polecenia i zmień konfigurację w nano.
+nano /etc/mesh-alert-hub.env
+
+=== RADIO I API (bot zatrzymany, bez nadawania) ===
+systemctl stop mesh-alert-hub
+bash -c 'set -a; source /etc/mesh-alert-hub.env; set +a; /opt/mesh-alert-hub/.venv/bin/python /opt/mesh-alert-hub/bot.py --check-radio'
+runuser -u alertbot -- bash -c 'set -a; source /etc/mesh-alert-hub.env; set +a; /opt/mesh-alert-hub/.venv/bin/python /opt/mesh-alert-hub/bot.py --check-api'
+# Po sprawdzeniu ustawień uruchom w DRY_RUN=1.
+systemctl enable --now mesh-alert-hub
+# Gdy nowe hasło: odczytaj kod tylko lokalnie:
+grep '^WEB_SETUP_CODE=' /etc/mesh-alert-hub-web.env
+# LAN: http://192.168.1.50:8080; przy zachowanym TLS https://192.168.1.50:8080.
+# Lokalny TLS tylko jeśli brak zachowanego certyfikatu; HTTPS.md:
+python3 /opt/mesh-alert-hub/setup_https.py 192.168.1.50
+systemctl restart mesh-alert-hub
+# Po zakończonych próbach, jeśli masz zgodę na transmisje:
+sed -i 's/^DRY_RUN=.*/DRY_RUN=0/' /etc/mesh-alert-hub.env
+systemctl restart mesh-alert-hub
+
+=== PUBLICZNE HTTPS (po konfiguracji hasła i portów na MikroTiku) ===
+python3 /opt/mesh-alert-hub/setup_internet.py enable 203.0.113.10 admin@example.org
+systemctl restart mesh-alert-hub
+nginx -t
+systemctl list-timers mesh-alert-hub-acme.timer --all --no-pager
+# Nowe 2FA, QR i kody awaryjne (NIE udostępniaj wyniku):
+python3 /opt/mesh-alert-hub/setup_internet.py activate-2fa
+# Tylko przy utracie TOTP/kodów:
+python3 /opt/mesh-alert-hub/setup_internet.py reset-2fa
+
+=== ACME - diagnoza ===
+/opt/mesh-alert-hub-acme/bin/certbot certificates
+journalctl -u mesh-alert-hub-acme.service -n 40 --no-pager
+# Wyłącznie jeśli port80 działa, test odnowienia (staging):
+/opt/mesh-alert-hub-acme/bin/certbot renew --cert-name mesh-alert-hub-ip --dry-run
+# Test portu80:
+echo 'MeshAlertHub OK' > /var/lib/mesh-alert-hub-acme/.well-known/acme-challenge/test
+curl -i --max-time 5 http://192.168.1.50/.well-known/acme-challenge/test
+# Z telefonu po LTE/5G, bez WireGuard/Wi-Fi: http://203.0.113.10/.well-known/acme-challenge/test
+rm -f /var/lib/mesh-alert-hub-acme/.well-known/acme-challenge/test
+
+=== AWARYJNE WYLACZENIE PUBLICZNEGO DOSTEPU ===
+# Najpierw wyłącz NAT 80/443 na MikroTiku. Potem na Debianie z aktywnym Nginx:
+python3 /opt/mesh-alert-hub/setup_internet.py disable
+systemctl restart mesh-alert-hub
+# Panel pozostaje na LAN/VPN.
+
+=== PONOWNA KOPIA ===
+python3 /opt/mesh-alert-hub/recovery.py backup
+# lub, jeśli kopię robisz z istniejącej v2.19/2.20 bez reinstalowania:
+cd /home/operator/MeshAlertHub-Universal-v2.25
+python3 recovery.py backup
+
+=== PO RESTARCIE ===
+systemctl reboot
+# Po zalogowaniu:
+ip -br -4 addr
+cat /etc/resolv.conf
+getent ahostsv4 www.gov.pl
+journalctl -u mesh-alert-hub -b -n 30 --no-pager
+systemctl list-timers mesh-alert-hub-acme.timer --all --no-pager
+
+Uwaga: nie wysyłaj całych plików env, QR, kodów, kluczy, P12 ani kopii.
+Na aktualizacje w istniejącej działającej instalacji użyj upgrade.sh
+z właściwej wersji, NIE restore. Przywracanie z kopii działa na świeżej VM.

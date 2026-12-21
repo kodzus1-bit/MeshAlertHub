@@ -1,0 +1,26 @@
+[Unit]
+Description=MeshAlertHub MeshCore Universal
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=alertbot
+Group=alertbot
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/mesh-alert-hub
+EnvironmentFile=/etc/mesh-alert-hub.env
+EnvironmentFile=-/etc/mesh-alert-hub-web.env
+ExecStart=/opt/mesh-alert-hub/.venv/bin/python -u /opt/mesh-alert-hub/bot.py
+Restart=always
+RestartSec=15
+StateDirectory=mesh-alert-hub
+StateDirectoryMode=0750
+RuntimeDirectory=mesh-alert-hub-public
+RuntimeDirectoryMode=0755
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target

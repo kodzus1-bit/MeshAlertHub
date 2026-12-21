@@ -1,0 +1,29 @@
+[Unit]
+Description=MeshAlertHub isolated journal reader
+After=systemd-journald.service
+
+[Service]
+Type=simple
+User=alertlog
+Group=alertbot
+SupplementaryGroups=systemd-journal
+ExecStart=/usr/bin/python3 -u /opt/mesh-alert-hub/journal_reader.py
+RuntimeDirectory=mesh-alert-hub-journal
+RuntimeDirectoryMode=0750
+UMask=0027
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

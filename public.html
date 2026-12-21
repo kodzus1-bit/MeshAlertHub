@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshAlertHub — informacje ogólne</title>
+<link rel="stylesheet" href="/assets/panel.css?v=3.0.0">
+<script src="/assets/clock.js?v=3.0.0" defer></script><script src="/assets/public.js?v=3.0.0" defer></script>
+</head>
+<body>
+<header class="public-header">
+ <div class="brand"><div class="mark" aria-hidden="true">⌁</div><div><h1>MeshAlertHub</h1><p>MeshCore · panel społeczności</p></div></div>
+ <div class="clock-box" aria-label="Czas polski"><time data-clock-time>--:--:--</time><span data-clock-date>—</span><small>Europe/Warsaw</small></div>
+</header>
+<main class="public-main">
+ <div class="intro"><div><h2>Informacje ogólne</h2><p>Stan wybranej stacji i źródeł informacji.</p></div><div id="public-state" class="pill" role="status">Odczyt…</div></div>
+ <div class="cards public-metrics">
+  <section class="metric"><label>Połączenie MeshCore</label><strong id="public-radio">—</strong><small>Stan radia bota</small></section>
+  <section class="metric"><label>Czas pracy bota</label><strong id="public-uptime">—</strong><small>Od ostatniego uruchomienia</small></section>
+  <section class="metric"><label>Temperatura urządzenia</label><strong id="public-temperature">—</strong><small>Ostatni odczyt własnego czujnika</small></section>
+  <section class="metric"><label>Napięcie urządzenia</label><strong id="public-battery">—</strong><small>Ostatni odczyt z Companion</small></section>
+ </div>
+ <section class="card public-sources">
+  <div class="heading"><h3>Stan oficjalnych źródeł alertów</h3><span class="small" id="public-stamp">—</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Źródło</th><th>Odczyt</th><th>Pasujące alerty</th></tr></thead><tbody id="public-sources"></tbody></table></div>
+  <p class="small">Liczby pokazują aktywne, pasujące wpisy ze świeżych odczytów. Brak danych nie oznacza braku zagrożeń. Korzystaj również z oficjalnych komunikatów służb.</p>
+ </section>
+ <section class="card public-access">
+  <div><h3>Administracja</h3><p class="small">Konfiguracja radia i kanałów, wiadomości, telemetria oraz zarządzanie alertami są dostępne po zalogowaniu.</p></div><a class="login-link" href="/login">Przejdź do logowania</a>
+ </section>
+ <footer class="panel-footer"><div><strong>MeshAlertHub</strong><span id="public-transport">Widok tylko do odczytu</span></div><time data-clock-date>—</time></footer>
+</main>
+</body></html>

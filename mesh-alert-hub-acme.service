@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew public IPv4 certificate (short-lived)
+After=network-online.target nginx.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/mesh-alert-hub-acme/bin/certbot renew --quiet --cert-name mesh-alert-hub-ip --deploy-hook "/usr/sbin/nginx -t && /usr/bin/systemctl reload nginx"

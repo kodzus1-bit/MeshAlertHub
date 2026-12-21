@@ -1,0 +1,18 @@
+MeshAlertHub 3.0
+README.md — opis, możliwości i ograniczenia
+START_TUTAJ.md — kompletna instalacja i backup
+SPRZET.md — USB/BLE/TCP i rodziny sprzętu
+profiles/ — neutralne i regionalne przykłady profili
+configure_region.py, region_profile.py — kreator i walidacja
+config.env, install.sh, upgrade.sh — konfiguracja i instalacja
+bot.py, radio_*.py, sources.py, alert_sources.py — silnik i transporty
+panel.html, *.js, *.css, webpanel.py, webauth.py — panel WWW
+setup_https.py, setup_internet.py, gateway_security.py — zabezpieczenia
+recovery.py — zaszyfrowana kopia i odtwarzanie
+mesh-alert-hub*.service/timer — usługi automatycznego startu
+tests/ — testy regresji i uniwersalności
+TESTY.txt — wyniki testów
+Pozostałe pliki MD — instrukcje poszczególnych funkcji.
+
+Kreator pierwszej instalacji: setup.sh, setup_wizard.py i setup_radio.py.
+Bootstrap wydania GitHub: install-online.sh. Publikacja: GITHUB.md.
